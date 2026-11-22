@@ -15,14 +15,14 @@ const {
   connectProducer
 }= require('./src/worker/kafka/producer')
 
-const KAFKA_TOPICS = require('./src/worker/kafka/topics')
+const {CONSUMER_TOPICS} = require('./src/worker/kafka/topics')
 
 const PORT = process.env.PORT || 5007;
 
 const startServer = async()=>{
   try {
     await createTopics();
-    await connectConsumer(Object.values(KAFKA_TOPICS));
+    await connectConsumer(Object.values(CONSUMER_TOPICS));
     await connectProducer();
     app.listen(PORT,()=>{
       console.log("Server is running at port: ",PORT);
