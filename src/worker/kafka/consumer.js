@@ -23,37 +23,36 @@ const connectConsumer = async (topics) => {
 
     await consumer.run({
       eachMessage: async ({ topic, partition, message }) => {
-        const key = message.key?.toString();
-        const payload = JSON.parse(message.value.toString());
+        const eventType = message.headers?.eventType?.toString();
+        const data= JSON.parse(message.value?.data?.toString());
 
         console.log("Received kafka message:", {
-          key,
+          eventType,
           topic,
           partition,
-          payload,
+          data
         });
-        const type = payload.event;
 
-        switch (type) {
+        switch (eventType) {
           case "WELCOME_EMAIL":
-            await sendWelcomeEmail(payload.data.email, payload.data.name)
+            await sendWelcomeEmail(data.email, data.name)
               .then(()=>console.log("Email send successfully"))
               .catch((error)=> console.log("Email sent Failed,Error : ",error))
             break;
           case "FORGOT_PASSWORD":
             await sendForgotPasswordLink(
-              payload.data.email,
-              payload.data.name,
-              payload.data.resetURL,
+              data.email,
+              data.name,
+              data.resetURL,
             )
               .then(()=>console.log("Email send successfully"))
               .catch((error)=> console.log("Email sent Failed,Error : ",error))
             break;
             case "VERIFY_EMAIL":
               await sendVerificationEmail(
-                payload.data.email,
-                payload.data.name,
-                payload.data.verificationURL,
+                data.email,
+                data.name,
+                data.verificationURL,
               )
                 .then(()=>console.log("Email send successfully"))
                 .catch((error)=> console.log("Email sent Failed,Error : ",error))
