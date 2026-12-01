@@ -18,7 +18,7 @@ const connectConsumer = async (topics) => {
     for (const topic of topics) {
       await consumer.subscribe({
         topic,
-        fromBeginning: false, // we can make true in real production.
+        fromBeginning: true, // we can make true in real production.
       });
 
       logger.info("Kafka topic subscribed successfully",{
@@ -29,13 +29,13 @@ const connectConsumer = async (topics) => {
     await consumer.run({
       eachMessage: async ({ topic, partition, message }) => {
         const eventType = message.headers?.eventType?.toString();
-        const data= JSON.parse(message.value?.data?.toString());
-
+        const payload= JSON.parse(message.value?.toString());
+        const data = payload.data;
         logger.info("Received kafka message:", {
           eventType,
           topic,
           partition,
-          data
+          payload
         });
 
         switch (eventType) {
@@ -63,7 +63,7 @@ const connectConsumer = async (topics) => {
                 .catch((error)=> logger.error("Email sent Failed,Error : ",error))
             break;
           default:
-            throw new Error(`Unknown email type : ${type}`);
+            throw new Error(`Unknown email type : ${eventType}`);
         }
         
       },
