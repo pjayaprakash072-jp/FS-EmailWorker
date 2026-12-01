@@ -1,4 +1,5 @@
 const kafka = require("../../config/kafka");
+const logger = require('../../utils/logger')
 const {
   sendWelcomeEmail,
   sendForgotPasswordLink,
@@ -12,13 +13,17 @@ const connectConsumer = async (topics) => {
   try {
     await consumer.connect();
 
-    console.log("Kafka consumer connected successfully!");
+    logger.info("Kafka consumer connected successfully!");
 
     for (const topic of topics) {
       await consumer.subscribe({
         topic,
         fromBeginning: false, // we can make true in real production.
       });
+
+      logger.info("Kafka topic subscribed successfully",{
+        topic
+      })
     }
 
     await consumer.run({
@@ -26,7 +31,7 @@ const connectConsumer = async (topics) => {
         const eventType = message.headers?.eventType?.toString();
         const data= JSON.parse(message.value?.data?.toString());
 
-        console.log("Received kafka message:", {
+        logger.info("Received kafka message:", {
           eventType,
           topic,
           partition,
@@ -36,8 +41,8 @@ const connectConsumer = async (topics) => {
         switch (eventType) {
           case "WELCOME_EMAIL":
             await sendWelcomeEmail(data.email, data.name)
-              .then(()=>console.log("Email send successfully"))
-              .catch((error)=> console.log("Email sent Failed,Error : ",error))
+              .then(()=>logger.info("Email send successfully"))
+              .catch((error)=> logger.info("Email sent Failed,Error : ",error))
             break;
           case "FORGOT_PASSWORD":
             await sendForgotPasswordLink(
@@ -45,8 +50,8 @@ const connectConsumer = async (topics) => {
               data.name,
               data.resetURL,
             )
-              .then(()=>console.log("Email send successfully"))
-              .catch((error)=> console.log("Email sent Failed,Error : ",error))
+              .then(()=>logger.info("Email send successfully"))
+              .catch((error)=> logger.error("Email sent Failed,Error : ",error))
             break;
             case "VERIFY_EMAIL":
               await sendVerificationEmail(
@@ -54,8 +59,8 @@ const connectConsumer = async (topics) => {
                 data.name,
                 data.verificationURL,
               )
-                .then(()=>console.log("Email send successfully"))
-                .catch((error)=> console.log("Email sent Failed,Error : ",error))
+                .then(()=>logger.info("Email send successfully"))
+                .catch((error)=> logger.error("Email sent Failed,Error : ",error))
             break;
           default:
             throw new Error(`Unknown email type : ${type}`);
@@ -64,12 +69,18 @@ const connectConsumer = async (topics) => {
       },
     });
   } catch (error) {
-    console.log("Kafka consume Error: ", error);
+    logger.error("Kafka consume Error: ", {
+      error:error.message,
+      stack:error.stack
+  });
     throw error;
   }
 };
 
-const disconnectConsumer = async () => consumer.disconnect();
+const disconnectConsumer = async () =>{
+  await consumer.disconnect();
+  logger.info("kafka consumer disconnected successfully")
+} 
 
 module.exports = {
   consumer,

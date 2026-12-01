@@ -1,13 +1,16 @@
 const kafka = require('../../config/kafka');
-
+const logger = require('../../utils/logger')
 const producer = kafka.producer();
 
 const connectProducer = async()=>{
   try {
     await producer.connect();
-    console.log("Kafka producer connected successfully!")
+    logger.info("Kafka producer connected successfully!")
   } catch (error) {
-    console.log("Kafka producer connection Error: ",error);
+    logger.error("Kafka producer connection Error: ",{
+      error:error.message,
+      stack:error.stack
+    });
     throw error;
   }
 }
@@ -24,14 +27,20 @@ const publishMessage = async(topic, msg)=>{
         ]
       }
     )
-    console.log("Message published to : ", topic)
+    logger.info("Message published to : ", topic)
   } catch (error) {
-    console.log("Kafka producer Error: ",error);
+    logger.error("Kafka producer Error: ",{
+      error:error.message,
+      stack:error.stack
+    });
     throw error;
   }
 }
 
-const disconnectProducer = async()=> await producer.disconnect();
+const disconnectProducer = async()=>{
+  await producer.disconnect();
+  logger.info("Kafka producer disconnected successfully")
+}
 
 module.exports = {
   connectProducer,
